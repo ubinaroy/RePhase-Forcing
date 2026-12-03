@@ -1,0 +1,9 @@
+# RePhase Forcing on LongLive (base generator + LoRA), 60 s (MovieGen 128).
+# Pass --checkpoint-path (longlive_base.pt) and --lora-path (lora.pt) on the CLI.
+inference_config: configs/rephase/rephase_S10_W21_longlive.yaml
+
+prompt_limit: 128
+num_output_frames: 252   # latent frames; ~60 s (1005 RGB frames) at 16 fps
+num_samples: 1
+use_ema: false
+noise: cpu

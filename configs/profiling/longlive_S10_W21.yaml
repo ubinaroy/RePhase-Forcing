@@ -1,0 +1,16 @@
+# Profiling recipe: LongLive (base generator + LoRA), main layout S=10, W=21.
+# Pass --checkpoint-path (longlive_base.pt) and --lora-path (lora.pt) on the CLI.
+# Note: sink_rephase_* in inference_config is ignored during profiling (always probes plain Deep Sink).
+inference_config: configs/rephase/rephase_S10_W21_longlive.yaml
+
+sink_size: 10
+window: 21
+prompt_limit: 32
+num_output_frames: 252
+probe_chunks: [10, 30, 55, 81]
+probe_calls: [0, 1, 2, 3]
+n_spatial_queries: 16
+spatial_seed: 20261014
+tau: 0.2
+use_ema: false
+noise: cpu

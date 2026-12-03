@@ -1,0 +1,10 @@
+# RePhase Forcing on Causal Forcing (chunkwise generator), 60 s (MovieGen 128).
+# Checkpoint, Wan assets, prompt files, output path, seed, and GPUs are
+# explicit runtime inputs to run_generation.py, not part of this recipe.
+inference_config: configs/rephase/rephase_S10_W21.yaml
+
+prompt_limit: 128
+num_output_frames: 252   # latent frames; ~60 s (1005 RGB frames) at 16 fps
+num_samples: 1
+use_ema: false
+noise: cpu

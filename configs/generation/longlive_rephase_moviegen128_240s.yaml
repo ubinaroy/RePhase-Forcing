@@ -1,0 +1,10 @@
+# RePhase Forcing on LongLive (base generator + LoRA), 240 s (MovieGen 128).
+# Matches the paper's 240 s LongLive protocol (`noise: cuda_seeded`).
+# Pass --checkpoint-path (longlive_base.pt) and --lora-path (lora.pt) on the CLI.
+inference_config: configs/rephase/rephase_S10_W21_longlive.yaml
+
+prompt_limit: 128
+num_output_frames: 963   # latent frames; ~240 s (3849 RGB frames) at 16 fps
+num_samples: 1
+use_ema: false
+noise: cuda_seeded

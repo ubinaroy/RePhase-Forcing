@@ -1,0 +1,16 @@
+# Profiling recipe: Self Forcing (DMD EMA), main layout S=10, W=21.
+# Rolls out plain Deep Sink and scores each temporal RoPE band to select J (Stage 1 of Algorithm 1).
+# Checkpoint, Wan assets, prompt files, output path, seed, and GPUs are explicit runtime CLI inputs.
+inference_config: configs/rephase/deepsink_S10_W21.yaml
+
+sink_size: 10
+window: 21
+prompt_limit: 32
+num_output_frames: 252           # must reach the last probed chunk (chunk 81 -> frame 246)
+probe_chunks: [10, 30, 55, 81]
+probe_calls: [0, 1, 2, 3]
+n_spatial_queries: 16
+spatial_seed: 20261014
+tau: 0.2
+use_ema: true
+noise: cpu

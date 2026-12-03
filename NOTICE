@@ -1,0 +1,31 @@
+RePhase Forcing
+Copyright 2026 Taiquan Chen, Chunshi Wang, Yawei Luo (Zhejiang University)
+
+This repository is a modified copy of Deep Forcing (https://github.com/cvlab-kaist/DeepForcing, commit ea9961a),
+which builds on Self Forcing (https://github.com/guandeh17/Self-Forcing) and Wan2.1
+(https://github.com/Wan-Video/Wan2.1). Deep Forcing is released under the Apache License 2.0 (see LICENSE).
+
+Files modified or added for RePhase Forcing:
+  wan/modules/causal_model_DS.py          read-time rephasing of the sink keys (_rope_sink_rephase and its call)
+  utils/wan_wrapper.py                    sink_rephase_* options, wan_models_root, incremental CPU-offloaded VAE decode
+  pipeline/causal_inference.py            Deep Sink/RePhase state reset, validation, in-place pixel norm, wan_models_root
+  pipeline/causal_diffusion_inference.py  Deep Sink/RePhase state reset, in-place pixel norm, wan_models_root
+  inference.py                            --wan-models-root, --output-names-path (.partial/ atomic publish), --lora-path,
+                                          --checkpoint-key, --noise, per-video random state reset, low-RAM uint8 export
+  run_generation.py, run_generation.sh    multi-GPU sharded, resumable generation orchestrator (new)
+  run_profiling.py, run_profiling.sh      multi-GPU offline temporal-RoPE band profiling & selection (new)
+  configs/rephase/                        model & RePhase condition configs (new)
+  configs/generation/                     portable generation recipes (new)
+  configs/profiling/                      portable profiling recipes (new)
+  profiling/                              band scores reported in the paper (new)
+  scripts/download_checkpoints.sh         checkpoint downloader with expected sha256s (new)
+  tests/test_rephase.py, tests/test_runtime_cli.py  CPU-only unit and runtime-CLI guard tests (new)
+  utils/lora_utils.py                     from LongLive (https://github.com/NVlabs/LongLive),
+                                          Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES, Apache License 2.0;
+                                          modified to guard peft/torchao dispatch and sort target modules
+  requirements.txt                        trimmed unused demo/TensorRT deps, pinned huggingface_hub<1.0, added peft & pytest
+  .gitignore                              ignores output/, .pytest_cache/, .runtime/
+  README.md                               rewritten
+
+Model weights are not part of this repository; they are downloaded from their original sources under their
+own licenses (Wan2.1, Self Forcing, Causal Forcing, LongLive).

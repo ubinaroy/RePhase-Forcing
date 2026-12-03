@@ -1,0 +1,22 @@
+# RePhase Forcing on Deep Sink, main layout: S=10 sink frames in a W=21-frame window, J=[3, 4].
+# Shared by Self Forcing and Causal Forcing (only the checkpoint and use_ema differ in configs/generation/).
+denoising_step_list:
+- 1000
+- 750
+- 500
+- 250
+warp_denoising_step: true
+num_train_timestep: 1000
+timestep_shift: 5.0
+guidance_scale: 3.0
+negative_prompt: '色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走'
+num_frame_per_block: 3
+model_kwargs:
+  is_ds_only: true                  # Deep Sink only (no Participative Compression)
+  timestep_shift: 5.0
+  local_attn_size: 21               # W, latent frames in the window (sink + recent + current chunk)
+  sink_size: 10                     # S, sink frames kept by Deep Sink
+  # --- RePhase Forcing ---
+  sink_rephase_pairs: [3, 4]        # selected temporal RoPE bands J (run_profiling.py, tau = 0.2)
+  sink_rephase_distance: 1          # target distance d of the nearest sink frame
+  sink_rephase_steps: [0, 1, 2, 3]  # denoising calls that rephase; the clean pass never rephases

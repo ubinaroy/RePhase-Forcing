@@ -48,14 +48,14 @@ pip install flash-attn --no-build-isolation
 bash scripts/download_checkpoints.sh
 ```
 
-Run commands from the repository root (no `setup.py develop` needed).
+Run commands from the repository root.
 `scripts/download_checkpoints.sh` downloads `Wan2.1-T2V-1.3B` into `wan_models/Wan2.1-T2V-1.3B` and the three
 backbone checkpoints into `checkpoints/` (expected sha256 checksums for the base VAE/T5/config and all three
 backbones are recorded in the script). If your Wan2.1 assets live elsewhere, pass
 `--wan-models-root /path/to/Wan2.1-T2V-1.3B`.
 
-> Note: `requirements.txt` covers generation and band profiling only; legacy training and demo scripts
-> (`train.py`, `demo.py`) are not maintained in this environment.
+> Note: this repository covers generation and band profiling only; the training and demo code of the upstream
+> Self Forcing / Deep Forcing codebases is not included.
 
 ## Generation
 
@@ -129,7 +129,7 @@ python inference.py \
   --config_path configs/rephase/rephase_S10_W21.yaml \
   --checkpoint_path checkpoints/self_forcing_dmd.pt --use_ema \
   --wan_models_root wan_models/Wan2.1-T2V-1.3B \
-  --data_path prompts/MovieGenVideoBench_txt/line_0000.txt \
+  --data_path prompts/example_prompt.txt \
   --num_output_frames 252 --seed 1356145 --output_folder output/single
 ```
 

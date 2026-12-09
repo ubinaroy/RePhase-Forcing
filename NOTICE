@@ -24,8 +24,17 @@ Files modified or added for RePhase Forcing:
                                           Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES, Apache License 2.0;
                                           modified to guard peft/torchao dispatch and sort target modules
   requirements.txt                        trimmed unused demo/TensorRT deps, pinned huggingface_hub<1.0, added peft & pytest
-  .gitignore                              ignores output/, .pytest_cache/, .runtime/
+  .gitignore                              ignores output/, .pytest_cache/, .runtime/, .DS_Store
   README.md                               rewritten
+  prompts/example_prompt.txt              single-prompt example (first line of the extended MovieGen prompts)
+
+Files removed from Deep Forcing (not used by generation or band profiling):
+  training code: train.py, trainer/, model/, utils/loss.py, utils/distributed.py, scripts/create_lmdb_*.py,
+                 scripts/generate_ode_pairs.py, configs/self_forcing_dmd.yaml, configs/self_forcing_sid.yaml
+  demo code:     demo.py, templates/, images/, videos/, demo_utils/ (except memory.py)
+  legacy inference scripts and configs: DS_inference.sh, DS_PC_inference.sh, configs/self_forcing_dmd/
+  per-line prompt files: prompts/MovieGenVideoBench_txt/, prompts/vbench/
+  setup.py
 
 Model weights are not part of this repository; they are downloaded from their original sources under their
 own licenses (Wan2.1, Self Forcing, Causal Forcing, LongLive).

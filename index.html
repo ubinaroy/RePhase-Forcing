@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RePhase Forcing: Training-Free Long Video Generation via Temporal RoPE Rephasing</title>
+<meta name="description" content="RePhase Forcing is a training-free framework that selectively rephases cached sink keys in temporal RoPE bands for minute-long and multi-minute autoregressive video generation.">
+<meta property="og:title" content="RePhase Forcing: Training-Free Long Video Generation via Temporal RoPE Rephasing">
+<meta property="og:description" content="Training-free selective temporal rephasing of attention-sink keys for long autoregressive video generation.">
+<meta property="og:image" content="static/images/teaser.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23127a6a'/><path d='M8 20 Q16 4 24 20' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
+<style>
+:root{
+  --ink:#1b1f24; --muted:#5b6470; --line:#e3e6ea; --soft:#f5f7f8;
+  --accent:#127a6a; --accent-soft:#e6f3f0; --gold:#c98a12;
+  --first:#d8efe9; --second:#f1f6f4;
+  --maxw:1040px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.narrow{max-width:820px;margin:0 auto}
+
+/* header */
+header.hero{padding:64px 0 28px;text-align:center}
+.hero h1{font-size:clamp(2.2rem,5vw,3.3rem);line-height:1.1;margin:0 0 10px;letter-spacing:-.02em;font-weight:750}
+.hero h1 .re{color:var(--accent)}
+.hero .subtitle{font-size:clamp(1.1rem,2.4vw,1.45rem);color:var(--muted);margin:0 0 26px;font-weight:450}
+.authors{font-size:1.12rem;margin:0}
+.authors span{margin:0 .55em;white-space:nowrap}
+.affil{color:var(--muted);margin:4px 0 2px}
+.note{color:var(--muted);font-size:.9rem;margin:0 0 24px}
+.links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 20px;border-radius:999px;
+  background:var(--ink);color:#fff;font-weight:600;font-size:.98rem;transition:transform .12s,background .12s}
+.btn:hover{text-decoration:none;background:#000;transform:translateY(-1px)}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.btn.disabled{background:#9aa3ad;pointer-events:none}
+
+/* sections */
+section{padding:40px 0}
+section + section{border-top:1px solid var(--line)}
+h2{font-size:1.7rem;margin:0 0 18px;letter-spacing:-.01em;text-align:center}
+h3{font-size:1.15rem;margin:28px 0 10px}
+p{margin:0 0 14px}
+.lead{font-size:1.08rem}
+.center{text-align:center}
+figure{margin:0}
+figure img{width:100%;height:auto;display:block}
+figcaption{color:var(--muted);font-size:.93rem;line-height:1.55;margin-top:10px}
+figcaption b{color:var(--ink)}
+
+.teaser{margin-top:8px}
+.teaser img{border-radius:6px}
+
+.tldr{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:6px;
+  padding:14px 18px;margin:26px auto 0;font-size:1.02rem}
+.tldr b{color:var(--accent)}
+
+.abstract p{text-align:justify;hyphens:auto}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+.two.wide-left{grid-template-columns:1.1fr 1fr}
+@media (max-width:820px){.two,.two.wide-left{grid-template-columns:1fr}}
+
+.card{background:var(--soft);border-radius:10px;padding:18px}
+.fig-white{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}
+@media (max-width:720px){.steps{grid-template-columns:1fr}}
+.step{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.step .k{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.step h4{margin:0 0 6px;font-size:1.05rem}
+.step p{margin:0;font-size:.97rem;color:#333}
+
+.pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:20px 0 14px}
+.pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:.92rem;cursor:pointer;
+  color:var(--ink);font-family:inherit;transition:all .12s}
+.pill:hover{border-color:var(--accent)}
+.pill[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.pill .d{opacity:.7;margin-left:6px;font-size:.84rem}
+.player{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.player video{width:100%;display:block;background:#fff}
+.player .meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);font-size:.92rem;color:var(--muted)}
+.player .meta b{color:var(--ink)}
+.speed{display:flex;gap:6px;align-items:center}
+.speed button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 9px;cursor:pointer;color:var(--ink)}
+.speed button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:.84rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 6px;text-align:center;white-space:nowrap}
+thead th{background:var(--soft);font-weight:600;font-size:.76rem;line-height:1.25;vertical-align:bottom;border-bottom:1px solid var(--line)}
+tbody th{text-align:left;font-weight:500}
+tbody tr{border-bottom:1px solid #eef0f2}
+tbody tr:last-child{border-bottom:0}
+tr.group td{background:#fafbfb;font-weight:700;font-style:italic;color:var(--muted);text-align:center;padding:5px}
+tr.ours th{font-weight:700;color:var(--accent)}
+tr.ours{background:#f7fbfa}
+td.first{background:var(--first);font-weight:700}
+td.second{background:var(--second);text-decoration:underline;text-decoration-color:#9bbfb6;text-underline-offset:3px}
+th .sub{padding-left:14px;color:var(--muted)}
+tr.ours th .sub{color:var(--accent)}
+.legend{font-size:.86rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 4px 0 10px}
+
+pre.bib{background:var(--soft);border-radius:10px;padding:18px 20px;overflow-x:auto;font-size:.86rem;line-height:1.5;margin:0;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.bibbox{position:relative}
+.copy{position:absolute;top:-34px;right:0;font:inherit;font-size:.82rem;border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 10px;cursor:pointer}
+
+footer{padding:30px 0 50px;color:var(--muted);font-size:.86rem;text-align:center;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1><span class="re">RePhase</span> Forcing</h1>
+    <p class="subtitle">Training-Free Long Video Generation via Temporal RoPE Rephasing</p>
+    <p class="authors">
+      <span>Taiquan Chen<sup>*</sup></span>
+      <span>Chunshi Wang<sup>*</sup></span>
+      <span>Yawei Luo</span>
+    </p>
+    <p class="affil">Zhejiang University</p>
+    <p class="note"><sup>*</sup>Equal contribution</p>
+    <div class="links">
+      <!-- TODO: replace href with the arXiv abs URL and drop class="disabled" once the paper is online -->
+      <a class="btn disabled" id="btn-paper" href="#" aria-disabled="true">
+        <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15a0 0 0 0 1 0 0H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5L14 3.5zM8 12h8v1.6H8V12zm0 3.4h8V17H8v-1.6z"/></svg>
+        Paper (arXiv, soon)
+      </a>
+      <a class="btn" href="https://github.com/ubinaroy/RePhase-Forcing">
+        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        Code
+      </a>
+      <a class="btn" href="#results">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm6 3.5v7l6-3.5-6-3.5z"/></svg>
+        Videos
+      </a>
+      <a class="btn" href="#bibtex">
+        <svg viewBox="0 0 24 24"><path d="M7 7h4v4H8.5c0 1.6.9 2.6 2.5 3v2c-3.1-.4-4-2.8-4-5V7zm7 0h4v4h-2.5c0 1.6.9 2.6 2.5 3v2c-3.1-.4-4-2.8-4-5V7z"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <figure class="teaser">
+    <img src="static/images/teaser.jpg" alt="A 240-second video generated by RePhase Forcing, with comparisons against Deep Forcing from the same first frame.">
+    <figcaption><b>Multi-minute video generation with RePhase Forcing.</b>
+      Top: a 240&nbsp;s video generated by RePhase Forcing on Self Forcing.
+      Middle: from the same first frame, the chair stays intact under RePhase Forcing (upper row) but turns red under Deep Forcing (lower row); boxed regions are enlarged on the right.
+      Bottom: four more prompts at 240&nbsp;s, RePhase Forcing (teal) vs. Deep Forcing (yellow).</figcaption>
+  </figure>
+
+  <div class="tldr narrow">
+    <b>TL;DR</b>&nbsp; Sink-based long video generators keep the opening frames in the KV cache, but keeping them does not mean the model uses them.
+    RePhase Forcing moves the cached sink keys closer to the current frames in a few selected temporal RoPE bands,
+    with no training, no parameter updates and no extra KV-cache budget.
+  </div>
+</div>
+
+<section class="abstract">
+  <div class="wrap narrow">
+    <h2>Abstract</h2>
+    <p>Autoregressive video diffusion enables continuous generation with a fixed-size key&ndash;value (KV) cache, yet long rollouts still suffer from identity drift and quality degradation.
+    Recent sink-based approaches retain opening frames as persistent anchors and remap their temporal positions within a sliding window.
+    However, retaining these frames does not ensure that they are used.
+    At the far end of the window they are attended far less than the frames near the current chunk, and moving them closer affects each temporal Rotary Position Embedding (RoPE) band differently.
+    We introduce <b>RePhase Forcing</b>, a training-free framework for selective temporal rephasing.
+    For a given cache layout, it automatically selects bands for rephasing from frame-wise attention responses, within a range set by the temporal scale of the cache.
+    During denoising, it shifts the encoded sink positions closer to current queries only within these selected bands, strengthening long-range anchoring while preserving relative inter-frame spacing.
+    Requiring no parameter updates or additional KV-cache budget, RePhase Forcing improves subject consistency across minute-long and multi-minute generation while maintaining competitive motion dynamics, and achieves the highest VBench-Long Total score among training-free methods on Self Forcing.
+    Applied without modification to Causal Forcing and LongLive, it brings consistent gains on both.</p>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <h2>Video Comparisons</h2>
+    <p class="center lead narrow">All videos are generated on Self Forcing. The 240&nbsp;s pairs start from the same initial noise, so both methods share the first frame.</p>
+    <div class="pills" role="tablist" id="pills"></div>
+    <div class="player">
+      <video id="vid" controls muted playsinline preload="metadata"></video>
+      <div class="meta">
+        <span id="vmeta"></span>
+        <span class="speed">Speed
+          <button data-r="1" class="on">1&times;</button><button data-r="2">2&times;</button><button data-r="4">4&times;</button>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Kept Is Not Used</h2>
+    <div class="two wide-left">
+      <div>
+        <p>To retain early context, recent methods preserve the opening frames in the cache as an attention sink and realign their temporal positions to stay within the pretrained positional range.
+        These designs keep the opening content available throughout generation, yet keeping it in the cache does not guarantee that it is effectively used.</p>
+        <p>Realignment places the sink at the far end of the context window, where it is attended far less than the frames near the current chunk, and the subject can still drift from its initial appearance over long rollouts.
+        Long-horizon consistency depends not only on <i>what</i> is retained in the cache, but also on <i>how</i> it is read.</p>
+      </div>
+      <figure class="fig-white">
+        <img src="static/images/cache_compare.svg" alt="Where the opening frames sit for the current chunk under Self Forcing, Deep Forcing and RePhase Forcing.">
+        <figcaption><b>Where the opening frames sit for the current chunk.</b>
+          Self Forcing evicts them once the window rolls. Deep Forcing keeps them as a sink and realigns their positions, but they remain at the far end of the window.
+          RePhase Forcing leaves the cache unchanged and, in selected temporal RoPE bands only, moves the sink next to the current chunk.</figcaption>
+      </figure>
+    </div>
+
+    <h3 class="center" style="margin-top:36px">Not every band should move</h3>
+    <p class="narrow">A natural remedy is to move the encoded sink positions closer to the current frames.
+    Under standard RoPE, however, changing a frame's temporal position shifts the phase of <i>every</i> temporal band.
+    The resulting change in attention to each sink frame, the <b>attention response</b> of a band, varies markedly across bands and across sink frames, and this heterogeneity carries over to generation.
+    RePhase Forcing therefore selects the bands for each cache layout from their frame-wise attention responses.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Method</h2>
+    <figure class="fig-white">
+      <img src="static/images/overview.svg" alt="Overview of RePhase Forcing: offline band selection and read-time rephasing.">
+    </figure>
+    <div class="steps">
+      <div class="step">
+        <span class="k">Offline &middot; once per cache layout</span>
+        <h4>Band selection from attention responses</h4>
+        <p>Each candidate band at the temporal scale of the cache is rephased alone from the same Deep Sink state, and the change in attention to each sink frame is measured.
+        The responses are weighted toward the later sink frames, and the bands with a sufficiently large score form the selected set. No videos are decoded.</p>
+      </div>
+      <div class="step">
+        <span class="k">Read time &middot; every denoising step</span>
+        <h4>Selective rephasing of sink keys</h4>
+        <p>In the selected bands, the cached sink keys are rotated by a shared positional shift, as if the sink sat close to the current chunk, preserving their relative spacing.
+        All other bands keep their Deep Sink positions, and the cache content is unchanged.</p>
+      </div>
+    </div>
+    <p class="center" style="margin-top:20px;color:var(--muted)">No parameter updates &middot; no extra KV-cache budget &middot; no architectural change</p>
+
+    <div class="two" style="margin-top:30px">
+      <figure class="fig-white">
+        <img src="static/images/phase_view.svg" alt="Aesthetic drift over time and attention share per cached frame for Deep Sink and RePhase Forcing.">
+      </figure>
+      <div>
+        <h3 style="margin-top:0">How the sink is read</h3>
+        <p><b>(a)</b> Aesthetic drift, the absolute difference in aesthetic quality between each 5&nbsp;s window and the first 5&nbsp;s. Deep Sink keeps drifting, whereas RePhase Forcing stays stable.</p>
+        <p><b>(b)</b> Attention share of each cached frame for the current chunk. Deep Sink gives the sink frames little attention; rephasing raises the later ones, while the recent frames keep almost all of their share.</p>
+        <p style="color:var(--muted);font-size:.9rem">Self Forcing, Deep Sink layout with 10 sink and 21 window frames; (a) averaged over 128 prompts at 60&nbsp;s.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Quantitative Results</h2>
+    <h3>Comparison with training-free methods on Self Forcing</h3>
+    <p style="color:var(--muted);font-size:.95rem">VBench-Long, 128 prompts. Collapse follows the sink-collapse measure of LoL, and aesthetic drift follows Deep Forcing.
+      <sup>&dagger;</sup>&nbsp;The gain in Total over Deep Forcing is significant (95% prompt-bootstrap interval).</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th style="text-align:left">Method</th>
+          <th>Subject<br>consist.&uarr;</th><th>Backgr.<br>consist.&uarr;</th><th>Temporal<br>flicker.&uarr;</th><th>Motion<br>smooth.&uarr;</th>
+          <th>Dynamic<br>degree&uarr;</th><th>Aesthetic<br>quality&uarr;</th><th>Imaging<br>quality&uarr;</th><th>Overall<br>consist.&uarr;</th>
+          <th>Quality&uarr;</th><th>Total&uarr;</th><th>Collapse&darr;</th><th>Aesthetic<br>drift&darr;</th>
+        </tr></thead>
+        <tbody>
+<tr class="group"><td colspan="13">60&nbsp;s</td></tr>
+<tr><th scope="row">Self Forcing</th><td>96.85</td><td class="second">96.34</td><td class="first">97.65</td><td class="first">98.31</td><td>31.25</td><td>56.38</td><td>66.61</td><td>20.42</td><td>79.80</td><td>75.06</td><td class="second">0.216</td><td>0.134</td></tr>
+<tr><th scope="row">Deep Sink</th><td>96.74</td><td>96.21</td><td>96.79</td><td>98.20</td><td>51.98</td><td>58.31</td><td>67.93</td><td>22.46</td><td>81.43</td><td>77.49</td><td>0.311</td><td>0.072</td></tr>
+<tr><th scope="row">Infinity-RoPE</th><td>96.70</td><td>95.98</td><td>96.17</td><td>97.80</td><td>53.20</td><td>57.63</td><td class="first">69.31</td><td>22.51</td><td>81.11</td><td>77.25</td><td>0.315</td><td>0.075</td></tr>
+<tr><th scope="row">MemRoPE</th><td class="second">96.89</td><td>96.17</td><td>96.66</td><td>98.17</td><td>56.30</td><td>58.57</td><td>68.35</td><td class="second">23.26</td><td>81.82</td><td>78.23</td><td>0.316</td><td>0.068</td></tr>
+<tr><th scope="row">Deep Forcing</th><td>96.88</td><td>96.22</td><td>96.41</td><td>97.98</td><td class="first">61.21</td><td class="second">59.96</td><td>67.78</td><td>23.01</td><td class="second">82.12</td><td class="second">78.34</td><td>0.292</td><td class="second">0.043</td></tr>
+<tr class="ours"><th scope="row">RePhase Forcing (ours)</th><td class="first">97.66</td><td class="first">96.88</td><td class="second">96.99</td><td class="second">98.25</td><td class="second">60.13</td><td class="first">61.63</td><td class="second">68.69</td><td class="first">24.31</td><td class="first">83.10</td><td class="first">79.84<sup>&dagger;</sup></td><td class="first">0.199</td><td class="first">0.021</td></tr>
+<tr class="group"><td colspan="13">240&nbsp;s</td></tr>
+<tr><th scope="row">Self Forcing</th><td>96.12</td><td class="second">96.35</td><td class="first">97.99</td><td class="first">98.39</td><td>21.39</td><td>46.36</td><td>59.10</td><td>14.01</td><td>76.40</td><td>68.82</td><td class="second">0.384</td><td>0.249</td></tr>
+<tr><th scope="row">Deep Sink</th><td>96.55</td><td>96.03</td><td>96.75</td><td>98.07</td><td>53.40</td><td>55.94</td><td>66.39</td><td>21.28</td><td>80.79</td><td>76.32</td><td>0.459</td><td>0.095</td></tr>
+<tr><th scope="row">Infinity-RoPE</th><td>96.45</td><td>95.77</td><td>96.06</td><td>97.69</td><td>54.48</td><td>56.07</td><td class="second">68.93</td><td>21.65</td><td>80.71</td><td>76.47</td><td>0.507</td><td>0.086</td></tr>
+<tr><th scope="row">MemRoPE</th><td>96.64</td><td>95.99</td><td>96.46</td><td>98.08</td><td>52.41</td><td>56.05</td><td>67.84</td><td>21.63</td><td>80.84</td><td>76.55</td><td>0.505</td><td>0.090</td></tr>
+<tr><th scope="row">Deep Forcing</th><td class="second">96.71</td><td>96.06</td><td>96.24</td><td>97.79</td><td class="first">66.19</td><td class="second">59.10</td><td>67.72</td><td class="second">22.66</td><td class="second">82.13</td><td class="second">78.16</td><td>0.412</td><td class="second">0.045</td></tr>
+<tr class="ours"><th scope="row">RePhase Forcing (ours)</th><td class="first">97.69</td><td class="first">96.86</td><td class="second">97.09</td><td class="second">98.29</td><td class="second">59.00</td><td class="first">61.08</td><td class="first">68.95</td><td class="first">24.18</td><td class="first">83.03</td><td class="first">79.71<sup>&dagger;</sup></td><td class="first">0.252</td><td class="first">0.021</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="legend"><i style="background:var(--first)"></i>best <i style="background:var(--second);border:1px solid #cfe0db"></i>second best, per duration</div>
+
+    <div class="narrow" style="margin-top:34px">
+      <div>
+        <h3>Different backbones</h3>
+        <p style="color:var(--muted);font-size:.95rem">60&nbsp;s, 128 prompts. Deep Sink and RePhase Forcing use the same cache layout per backbone; RePhase Forcing is applied without modification.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th style="text-align:left">Method</th><th>Subject<br>consist.&uarr;</th><th>Aesthetic<br>quality&uarr;</th><th>Dynamic<br>degree&uarr;</th><th>Quality&uarr;</th><th>Total&uarr;</th></tr></thead>
+            <tbody>
+<tr><th scope="row">Self Forcing</th><td class="second">96.85</td><td>56.38</td><td>31.25</td><td>79.80</td><td>75.06</td></tr>
+<tr><th scope="row"><span class="sub">+ Deep Sink</span></th><td>96.74</td><td class="second">58.31</td><td class="second">51.98</td><td class="second">81.43</td><td class="second">77.49</td></tr>
+<tr class="ours"><th scope="row"><span class="sub">+ RePhase Forcing</span></th><td class="first">97.66</td><td class="first">61.63</td><td class="first">60.13</td><td class="first">83.10</td><td class="first">79.84</td></tr>
+<tr><th scope="row">Causal Forcing</th><td>95.08</td><td>51.36</td><td>61.21</td><td>78.23</td><td>72.28</td></tr>
+<tr><th scope="row"><span class="sub">+ Deep Sink</span></th><td class="second">95.48</td><td class="second">56.37</td><td class="second">74.58</td><td class="second">80.84</td><td class="second">75.99</td></tr>
+<tr class="ours"><th scope="row"><span class="sub">+ RePhase Forcing</span></th><td class="first">95.55</td><td class="first">58.37</td><td class="first">84.86</td><td class="first">81.41</td><td class="first">77.65</td></tr>
+<tr><th scope="row">LongLive</th><td class="second">97.75</td><td class="second">61.42</td><td>43.51</td><td class="second">82.32</td><td class="second">79.10</td></tr>
+<tr><th scope="row"><span class="sub">+ Deep Sink</span></th><td>97.45</td><td>60.16</td><td class="first">49.78</td><td>82.20</td><td>78.63</td></tr>
+<tr class="ours"><th scope="row"><span class="sub">+ RePhase Forcing</span></th><td class="first">98.40</td><td class="first">62.22</td><td class="second">46.17</td><td class="first">83.08</td><td class="first">79.68</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-top:34px">User study</h3>
+        <p style="color:var(--muted);font-size:.95rem">Self Forcing, 60&nbsp;s, 16 participants, 256 pairs. Each bar gives the share of votes for RePhase Forcing (red) and for the baseline (gray).</p>
+        <figure class="fig-white"><img src="static/images/user_study.svg" alt="User study preference rates for RePhase Forcing against four baselines on four questions."></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bibtex">
+  <div class="wrap narrow">
+    <h2>BibTeX</h2>
+    <div class="bibbox">
+      <button class="copy" id="copybib">Copy</button>
+<pre class="bib" id="bib">@article{chen2026rephase,
+  title   = {RePhase Forcing: Training-Free Long Video Generation via Temporal RoPE Rephasing},
+  author  = {Chen, Taiquan and Wang, Chunshi and Luo, Yawei},
+  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  year    = {2026}
+}</pre>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">RePhase Forcing &middot; Zhejiang University</div>
+</footer>
+
+<script>
+const VIDEOS = [
+  {f:"1_same_noise_p037_240s", label:"Desert chair", dur:"240 s", desc:"Deep Forcing vs. RePhase Forcing, same first frame"},
+  {f:"2_same_noise_p011_240s", label:"Zen-garden sphere", dur:"240 s", desc:"Deep Forcing vs. RePhase Forcing, same first frame"},
+  {f:"5_six_methods_p108_60s", label:"Burning building", dur:"60 s", desc:"Six methods: Self Forcing, Deep Sink, Infinity-RoPE, MemRoPE, Deep Forcing, RePhase Forcing"},
+];
+const vid = document.getElementById('vid'), pills = document.getElementById('pills'), meta = document.getElementById('vmeta');
+let rate = 1;
+function show(i, autoplay){
+  const v = VIDEOS[i];
+  vid.poster = `static/videos/${v.f}.jpg`;
+  vid.src = `static/videos/${v.f}.mp4`;
+  vid.playbackRate = rate;
+  meta.innerHTML = `<b>${v.label}</b> &middot; ${v.dur} &middot; ${v.desc}`;
+  [...pills.children].forEach((b,j)=>b.setAttribute('aria-selected', j===i));
+  if (autoplay) vid.play().catch(()=>{});
+}
+VIDEOS.forEach((v,i)=>{
+  const b = document.createElement('button');
+  b.className='pill'; b.setAttribute('role','tab');
+  b.innerHTML = `${v.label}<span class="d">${v.dur}</span>`;
+  b.onclick = ()=>show(i, true);
+  pills.appendChild(b);
+});
+vid.addEventListener('loadedmetadata', ()=>{ vid.playbackRate = rate; });
+document.querySelectorAll('.speed button').forEach(b=>b.onclick=()=>{
+  rate = +b.dataset.r; vid.playbackRate = rate;
+  document.querySelectorAll('.speed button').forEach(x=>x.classList.toggle('on', x===b));
+});
+show(0, false);
+document.getElementById('copybib').onclick = async (e)=>{
+  try{ await navigator.clipboard.writeText(document.getElementById('bib').textContent); e.target.textContent='Copied'; }
+  catch(_){ e.target.textContent='Select & copy'; }
+  setTimeout(()=>e.target.textContent='Copy', 1500);
+};
+</script>
+</body>
+</html>

@@ -5,11 +5,11 @@
 ### Training-Free Long Video Generation via Temporal RoPE Rephasing
 
 <p>
-  Taiquan Chen<sup>*</sup> · Chunshi Wang<sup>*</sup> · Yawei Luo<br>
-  Zhejiang University &nbsp; (<sup>*</sup> equal contribution)
+  Taiquan Chen<sup>*</sup> · Chunshi Wang<sup>*</sup> · Yawei Luo<sup>&dagger;</sup><br>
+  Zhejiang University &nbsp; (<sup>*</sup> equal contribution, <sup>&dagger;</sup> corresponding author)
 </p>
 
-<h3><a href="ARXIV_URL_TBD">Paper (arXiv)</a></h3>
+<h3><a href="https://arxiv.org/abs/2612.15158">Paper (arXiv)</a> &nbsp;|&nbsp; <a href="https://ubinaroy.tech/RePhase-Forcing/">Project Page</a></h3>
 
 </div>
 
@@ -231,7 +231,7 @@ If you find this work useful for your research, please consider citing:
 @article{chen2026rephase,
   title   = {RePhase Forcing: Training-Free Long Video Generation via Temporal RoPE Rephasing},
   author  = {Chen, Taiquan and Wang, Chunshi and Luo, Yawei},
-  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  journal = {arXiv preprint arXiv:2612.15158},
   year    = {2026}
 }
 ```
